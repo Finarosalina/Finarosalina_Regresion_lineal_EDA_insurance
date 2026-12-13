@@ -1,112 +1,73 @@
-# Data Science Project Boilerplate
+# Medical Insurance Cost Prediction — EDA & Linear Regression
 
-This boilerplate is designed to kickstart data science projects by providing a basic setup for database connections, data processing, and machine learning model development. It includes a structured folder organization for your datasets and a set of pre-defined Python packages necessary for most data science tasks.
+Predicting annual medical insurance charges from demographic and lifestyle variables, with an exploratory data analysis (EDA) and a linear regression baseline.
 
-## Structure
+Project completed as part of the 4Geeks Academy Data Science bootcamp (2025).
 
-The project is organized as follows:
+## Dataset
 
-- **`src/app.py`** → Main Python script where your project will run.
-- **`src/explore.ipynb`** → Notebook for exploration and testing. Once exploration is complete, migrate the clean code to `app.py`.
-- **`src/utils.py`** → Auxiliary functions, such as database connection.
-- **`requirements.txt`** → List of required Python packages.
-- **`models/`** → Will contain your SQLAlchemy model classes.
-- **`data/`** → Stores datasets at different stages:
-  - **`data/raw/`** → Raw data.
-  - **`data/interim/`** → Temporarily transformed data.
-  - **`data/processed/`** → Data ready for analysis.
+- Source: [`medical_insurance_cost.csv`](https://raw.githubusercontent.com/4GeeksAcademy/linear-regression-project-tutorial/main/medical_insurance_cost.csv) (4Geeks Academy)
+- 1,338 records, 7 variables: `age`, `sex`, `bmi`, `children`, `smoker`, `region`, and the target `charges` (annual medical cost)
 
+## Workflow
 
-## ⚡ Initial Setup in Codespaces (Recommended)
+1. **Data cleaning**: removed 1 duplicate row.
+2. **Univariate analysis**: distributions and boxplots of all variables. `charges` is strongly right-skewed (most values below 15,000, with a long tail up to ~63,000).
+3. **Outlier handling**
+   - BMI: removed extreme values (BMI ≥ 47) after checking their effect on `charges`.
+   - Charges: compared IQR limits at 1.5×IQR (too aggressive: it would remove most smokers) and 3×IQR. Kept the 3×IQR cut-off (charges < 52,184).
+4. **Multivariate analysis**: correlation heatmaps and categorical vs. target plots.
+   - Smoking status is by far the strongest driver of cost, for both men and women.
+   - Age shows a clear positive correlation; BMI a weaker one.
+   - Sex, region and number of children show negligible correlation.
+5. **Feature selection**: `age`, `bmi`, `smoker`.
+6. **Modelling**: 80/20 train/test split, Min-Max scaling of numeric features, `LinearRegression` (scikit-learn).
 
-No manual setup is required, as **Codespaces is automatically configured** with the predefined files created by the academy for you. Just follow these steps:
+## Results
 
-1. **Wait for the environment to configure automatically**.
-   - All necessary packages and the database will install themselves.
-   - The automatically created `username` and `db_name` are in the **`.env`** file at the root of the project.
-2. **Once Codespaces is ready, you can start working immediately**.
+| Metric | Test set |
+|---|---|
+| R² | 0.76 |
+| RMSE | ≈ 5,750 |
 
+Adding `sex` or `children` made the model worse, so they were dropped.
 
-## 💻 Local Setup (Only if you can't use Codespaces)
+Note on coefficients: `pd.factorize` encodes categories by order of appearance, so in this dataset `smoker = yes → 0` and `no → 1`. The negative coefficient for `smoker_n` therefore means that non-smokers have charges roughly 23,000 lower, consistent with the EDA.
 
-**Prerequisites**
+## Possible improvements
 
-Make sure you have Python 3.11+ installed on your machine. You will also need pip to install the Python packages.
+- Encode `smoker` explicitly (yes = 1) for easier interpretation.
+- Add a smoker × BMI interaction term.
+- Try non-linear models (decision trees, gradient boosting) and cross-validation.
 
-**Installation**
+## Tech stack
 
-Clone the project repository to your local machine.
+Python · pandas · NumPy · matplotlib · seaborn · scikit-learn · Jupyter
 
-Navigate to the project directory and install the required Python packages:
+## Repository structure
+
+```
+data/
+  raw/              # original dataset
+  interim/          # intermediate data
+  processed/        # cleaned dataset (ds_minimo.csv)
+models/
+src/
+  explore.ipynb     # EDA and model
+  app.py            # code exported from the notebook
+  utils.py          # helper functions
+requirements.txt
+```
+
+## How to run
 
 ```bash
 pip install -r requirements.txt
+jupyter notebook src/explore.ipynb
 ```
 
-**Create a database (if necessary)**
+Built on the 4Geeks Academy data science project template.
 
-Create a new database within the Postgres engine by customizing and executing the following command:
+## Author
 
-```bash
-$ psql -U postgres -c "DO \$\$ BEGIN 
-    CREATE USER my_user WITH PASSWORD 'my_password'; 
-    CREATE DATABASE my_database OWNER my_user; 
-END \$\$;"
-```
-Connect to the Postgres engine to use your database, manipulate tables, and data:
-
-```bash
-$ psql -U my_user -d my_database
-```
-
-Once inside PSQL, you can create tables, run queries, insert, update, or delete data, and much more!
-
-**Environment Variables**
-
-Create a .env file in the root directory of the project to store your environment variables, such as your database connection string:
-
-```makefile
-DATABASE_URL="postgresql://<USER>:<PASSWORD>@<HOST>:<PORT>/<DB_NAME>"
-
-#example
-DATABASE_URL="postgresql://my_user:my_password@localhost:5432/my_database"
-```
-
-## Running the Application
-
-To run the application, execute the app.py script from the root directory of the project:
-
-```bash
-python src/app.py
-```
-
-## Adding Models
-
-To add SQLAlchemy model classes, create new Python script files within the models/ directory. These classes should be defined according to your database schema.
-
-Example model definition (`models/example_model.py`):
-
-```py
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
-
-Base = declarative_base()
-
-class ExampleModel(Base):
-    __tablename__ = 'example_table'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(unique=True)
-```
-
-## Working with Data
-
-You can place your raw datasets in the data/raw directory, intermediate datasets in data/interim, and processed datasets ready for analysis in data/processed.
-
-To process data, you can modify the app.py script to include your data processing steps, using pandas for data manipulation and analysis.
-
-## Contributors
-
-This template was built as part of the [Data Science and Machine Learning Bootcamp](https://4geeksacademy.com/us/coding-bootcamps/datascience-machine-learning) by 4Geeks Academy by [Alejandro Sanchez](https://twitter.com/alesanchezr) and many other contributors. Learn more about [4Geeks Academy BootCamp programs](https://4geeksacademy.com/us/programs) here.
-
-Other templates and resources like this can be found on the school's GitHub page.
+María Pais Fajin — [GitHub](https://github.com/Finarosalina) · [LinkedIn](https://www.linkedin.com/in/maria-pais-fajin)

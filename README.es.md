@@ -1,112 +1,73 @@
-# Plantilla de Proyecto de Ciencia de Datos
+# Predicción del coste del seguro médico — EDA y regresión lineal
 
-Esta plantilla está diseñada para impulsar proyectos de ciencia de datos proporcionando una configuración básica para conexiones de base de datos, procesamiento de datos, y desarrollo de modelos de aprendizaje automático. Incluye una organización estructurada de carpetas para tus conjuntos de datos y un conjunto de paquetes de Python predefinidos necesarios para la mayoría de las tareas de ciencia de datos.
+Predicción del coste anual del seguro médico a partir de variables demográficas y de estilo de vida, con un análisis exploratorio de datos (EDA) y un modelo base de regresión lineal.
 
-## Estructura
+Proyecto realizado en el bootcamp de Data Science de 4Geeks Academy (2025).
 
-El proyecto está organizado de la siguiente manera:
+## Dataset
 
-- **`src/app.py`** → Script principal de Python donde correrá tu proyecto.
-- **`src/explore.ipynb`** → Notebook para exploración y pruebas. Una vez finalizada la exploración, migra el código limpio a `app.py`.
-- **`src/utils.py`** → Funciones auxiliares, como conexión a bases de datos.
-- **`requirements.txt`** → Lista de paquetes de Python necesarios.
-- **`models/`** → Contendrá tus clases de modelos SQLAlchemy.
-- **`data/`** → Almacena los datasets en diferentes etapas:
-  - **`data/raw/`** → Datos sin procesar.
-  - **`data/interim/`** → Datos transformados temporalmente.
-  - **`data/processed/`** → Datos listos para análisis.
+- Fuente: [`medical_insurance_cost.csv`](https://raw.githubusercontent.com/4GeeksAcademy/linear-regression-project-tutorial/main/medical_insurance_cost.csv) (4Geeks Academy)
+- 1.338 registros y 7 variables: `age`, `sex`, `bmi`, `children`, `smoker`, `region` y la variable objetivo `charges` (coste médico anual)
 
+## Proceso
 
-## ⚡ Configuración Inicial en Codespaces (Recomendado)
+1. **Limpieza**: eliminación de 1 fila duplicada.
+2. **Análisis univariante**: distribuciones y diagramas de caja de todas las variables. `charges` tiene una fuerte asimetría a la derecha (la mayoría por debajo de 15.000, con una cola larga hasta unos 63.000).
+3. **Tratamiento de outliers**
+   - IMC: eliminación de valores extremos (IMC ≥ 47) tras comprobar su efecto sobre `charges`.
+   - Charges: comparación de límites IQR a 1,5×IQR (demasiado agresivo: eliminaría a la mayoría de los fumadores) y a 3×IQR. Se mantiene el corte a 3×IQR (charges < 52.184).
+4. **Análisis multivariante**: mapas de calor de correlaciones y gráficos de variables categóricas frente a la variable objetivo.
+   - Ser fumador es, con diferencia, el factor que más encarece el seguro, tanto en hombres como en mujeres.
+   - La edad muestra una correlación positiva clara; el IMC, más débil.
+   - Sexo, región y número de hijos tienen una correlación despreciable.
+5. **Selección de variables**: `age`, `bmi`, `smoker`.
+6. **Modelado**: división train/test 80/20, escalado Min-Max de las variables numéricas y `LinearRegression` (scikit-learn).
 
-No es necesario realizar ninguna configuración manual, ya que **Codespaces se configura automáticamente** con los archivos predefinidos que ha creado la academia para ti. Simplemente sigue estos pasos:
+## Resultados
 
-1. **Espera a que el entorno se configure automáticamente**.
-   - Todos los paquetes necesarios y la base de datos se instalarán por sí mismos.
-   - El `username` y `db_name` creados automáticamente están en el archivo **`.env`** en la raíz del proyecto.
-2. **Una vez que Codespaces esté listo, puedes comenzar a trabajar inmediatamente**.
+| Métrica | Test |
+|---|---|
+| R² | 0,76 |
+| RMSE | ≈ 5.750 |
 
+Al añadir `sex` o `children` el modelo empeoraba, por lo que se descartaron.
 
-## 💻 Configuración en Local (Solo si no puedes usar Codespaces)
+Nota sobre los coeficientes: `pd.factorize` codifica las categorías por orden de aparición, así que en este dataset `smoker = yes → 0` y `no → 1`. Por eso el coeficiente negativo de `smoker_n` significa que los no fumadores tienen un coste unos 23.000 menor, coherente con el EDA.
 
-**Prerrequisitos**
+## Posibles mejoras
 
-Asegúrate de tener Python 3.11+ instalado en tu máquina. También necesitarás pip para instalar los paquetes de Python.
+- Codificar `smoker` de forma explícita (yes = 1) para facilitar la interpretación.
+- Añadir la interacción fumador × IMC.
+- Probar modelos no lineales (árboles de decisión, gradient boosting) y validación cruzada.
 
-**Instalación**
+## Tecnologías
 
-Clona el repositorio del proyecto en tu máquina local.
+Python · pandas · NumPy · matplotlib · seaborn · scikit-learn · Jupyter
 
-Navega hasta el directorio del proyecto e instala los paquetes de Python requeridos:
+## Estructura del repositorio
+
+```
+data/
+  raw/              # dataset original
+  interim/          # datos intermedios
+  processed/        # dataset limpio (ds_minimo.csv)
+models/
+src/
+  explore.ipynb     # EDA y modelo
+  app.py            # código exportado del notebook
+  utils.py          # funciones auxiliares
+requirements.txt
+```
+
+## Cómo ejecutarlo
 
 ```bash
 pip install -r requirements.txt
+jupyter notebook src/explore.ipynb
 ```
 
-**Crear una base de datos (si es necesario)**
+Basado en la plantilla de proyectos de data science de 4Geeks Academy.
 
-Crea una nueva base de datos dentro del motor Postgres personalizando y ejecutando el siguiente comando: 
+## Autora
 
-```bash
-$ psql -U postgres -c "DO \$\$ BEGIN 
-    CREATE USER mi_usuario WITH PASSWORD 'mi_contraseña'; 
-    CREATE DATABASE mi_base_de_datos OWNER mi_usuario; 
-END \$\$;"
-```
-Conéctate al motor Postgres para usar tu base de datos, manipular tablas y datos: 
-
-```bash
-$ psql -U mi_usuario -d mi_base_de_datos
-```
-
-¡Una vez que estés dentro de PSQL podrás crear tablas, hacer consultas, insertar, actualizar o eliminar datos y mucho más!
-
-**Variables de entorno**
-
-Crea un archivo .env en el directorio raíz del proyecto para almacenar tus variables de entorno, como tu cadena de conexión a la base de datos:
-
-```makefile
-DATABASE_URL="postgresql://<USUARIO>:<CONTRASEÑA>@<HOST>:<PUERTO>/<NOMBRE_BD>"
-
-#example
-DATABASE_URL="postgresql://mi_usuario:mi_contraseña@localhost:5432/mi_base_de_datos"
-```
-
-## Ejecutando la Aplicación
-
-Para ejecutar la aplicación, ejecuta el script app.py desde la raíz del directorio del proyecto:
-
-```bash
-python src/app.py
-```
-
-## Añadiendo Modelos
-
-Para añadir clases de modelos SQLAlchemy, crea nuevos archivos de script de Python dentro del directorio models/. Estas clases deben ser definidas de acuerdo a tu esquema de base de datos.
-
-Definición del modelo de ejemplo (`models/example_model.py`):
-
-```py
-from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
-
-Base = declarative_base()
-
-class ExampleModel(Base):
-    __tablename__ = 'example_table'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(unique=True)
-```
-
-## Trabajando con Datos
-
-Puedes colocar tus conjuntos de datos brutos en el directorio data/raw, conjuntos de datos intermedios en data/interim, y los conjuntos de datos procesados listos para el análisis en data/processed.
-
-Para procesar datos, puedes modificar el script app.py para incluir tus pasos de procesamiento de datos, utilizando pandas para la manipulación y análisis de datos.
-
-## Contribuyentes
-
-Esta plantilla fue construida como parte del [Data Science and Machine Learning Bootcamp](https://4geeksacademy.com/us/coding-bootcamps/datascience-machine-learning) de 4Geeks Academy por [Alejandro Sanchez](https://twitter.com/alesanchezr) y muchos otros contribuyentes. Descubre más sobre [los programas BootCamp de 4Geeks Academy](https://4geeksacademy.com/us/programs) aquí.
-
-Otras plantillas y recursos como este se pueden encontrar en la página de GitHub de la escuela.
+María Pais Fajin — [GitHub](https://github.com/Finarosalina) · [LinkedIn](https://www.linkedin.com/in/maria-pais-fajin)
